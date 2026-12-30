@@ -65,6 +65,29 @@ test.describe('post page', () => {
   })
 })
 
+test('has no Content-Security-Policy violations', async ({ page }) => {
+  const violations: string[] = []
+
+  page.on('console', (message) => {
+    // Astro's router probes module execution with a data: script, which stays blocked
+    const text = message.text()
+    if (text.includes('Content Security Policy') && !text.includes('data:application/javascript')) {
+      violations.push(text)
+    }
+  })
+
+  await page.goto('/')
+  for (const slug of posts) {
+    await page.locator(`main a[href="/${slug}"], main a[href="/${slug}/"]`).first().click()
+    await expect(page).toHaveURL(new RegExp(`/${slug}/?$`))
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.getByRole('link', { name: 'index' }).click()
+    await expect(page).toHaveURL('/')
+  }
+
+  expect(violations).toEqual([])
+})
+
 test('serves valid feeds', async ({ request }) => {
   for (const path of ['/rss.xml', '/atom.xml']) {
     const response = await request.get(path)

@@ -15,6 +15,7 @@ import remarkTOC from './src/plugins/remark-toc.mjs'
 import { themeConfig } from './src/config'
 import { imageConfig } from './src/utils/image-config'
 import path from 'path'
+import cspHeaders from './src/plugins/csp-headers.mjs'
 
 export default defineConfig({
   site: themeConfig.site.website,
@@ -45,7 +46,9 @@ export default defineConfig({
       Exclude: [(file) => file.toLowerCase().includes('katex')]
     }),
     mdx(),
-    sitemap()
+    sitemap(),
+    // Must stay after the integrations that rewrite the built HTML
+    cspHeaders()
   ],
   vite: {
     resolve: {

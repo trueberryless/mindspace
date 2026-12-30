@@ -1,9 +1,11 @@
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 
 const root = join(import.meta.dirname, '../dist')
 const port = Number(process.env.PORT ?? 4321)
+const headersFile = readFileSync(join(root, '_headers'), 'utf-8')
+const policy = headersFile.match(/Content-Security-Policy: (.+)/)[1]
 const types = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
@@ -36,6 +38,7 @@ createServer((request, response) => {
   const target = file ?? join(root, '404.html')
 
   response.writeHead(file ? 200 : 404, {
+    'Content-Security-Policy': policy,
     'Content-Type': types[extname(target)] ?? 'application/octet-stream'
   })
   createReadStream(target).pipe(response)
